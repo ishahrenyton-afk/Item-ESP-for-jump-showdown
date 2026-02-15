@@ -1,0 +1,86 @@
+
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local visualsFolder = Workspace:WaitForChild("Visuals")
+
+local MAX_DISTANCE = 10000
+local TEXT_COLOR = Color3.fromRGB(255, 255, 0)
+local TEXT_SIZE = 14
+
+local espObjects = {}
+
+local function getAttachPart(tool)
+	local handle = tool:FindFirstChild("Handle")
+	if handle and handle:IsA("BasePart") then
+		return handle
+	end
+
+	for _, d in ipairs(tool:GetDescendants()) do
+		if d:IsA("BasePart") then
+			return d
+		end
+	end
+
+	return nil
+end
+
+local function createESP(tool)
+	if espObjects[tool] then return end
+	if not tool:IsA("Tool") then return end
+
+	local attachPart
+	for i = 1, 20 do
+		attachPart = getAttachPart(tool)
+		if attachPart then break end
+		task.wait(0.05)
+	end
+	if not attachPart then return end
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "ToolESP"
+	billboard.Adornee = attachPart
+	billboard.Size = UDim2.fromOffset(200, 40)
+	billboard.StudsOffset = Vector3.new(0, 2, 0)
+	billboard.AlwaysOnTop = true
+	billboard.MaxDistance = MAX_DISTANCE
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = tool.Name
+	label.TextColor3 = TEXT_COLOR
+	label.TextStrokeTransparency = 0
+	label.TextSize = TEXT_SIZE
+	label.Font = Enum.Font.SourceSansBold
+	label.Parent = billboard
+
+	billboard.Parent = attachPart
+	espObjects[tool] = billboard
+end
+
+local function removeESP(tool)
+	if espObjects[tool] then
+		espObjects[tool]:Destroy()
+		espObjects[tool] = nil
+	end
+end
+
+for _, obj in ipairs(visualsFolder:GetDescendants()) do
+	if obj:IsA("Tool") then
+		createESP(obj)
+	end
+end
+
+visualsFolder.DescendantAdded:Connect(function(obj)
+	if obj:IsA("Tool") then
+		createESP(obj)
+	end
+end)
+
+visualsFolder.DescendantRemoving:Connect(function(obj)
+	if obj:IsA("Tool") then
+		removeESP(obj)
+	end
+end)
